@@ -8,6 +8,11 @@ export interface Network {
 
 export interface BitcoinNetwork extends Network, BitcoinJsLibNetwork {}
 
+/**
+ * DDK-compatible network string identifiers
+ */
+export type DdkNetworkString = "bitcoin" | "testnet" | "regtest";
+
 const bitcoin: BitcoinNetwork = {
   name: "bitcoin",
   ...networks.bitcoin,
@@ -49,3 +54,63 @@ export const chainHashFromNetwork = (network: BitcoinNetwork): Buffer => {
       throw Error("Provided network not supported");
   }
 };
+
+/**
+ * Convert BitcoinNetwork object to DDK-compatible network string
+ * @param network - BitcoinNetwork object or string
+ * @returns DDK-compatible network string
+ * @throws Error if network is not supported
+ */
+export function bitcoinNetworkToDdkString(network: BitcoinNetwork | string): DdkNetworkString {
+  if (typeof network === "string") {
+    if (isDdkNetworkString(network)) {
+      return network;
+    }
+    throw new Error(`Invalid network string: ${network}. ` + `Expected one of: bitcoin, testnet, regtest`);
+  }
+
+  const mapping: Record<string, DdkNetworkString> = {
+    bitcoin: "bitcoin",
+    bitcoin_testnet: "testnet",
+    bitcoin_regtest: "regtest",
+  };
+
+  const result = mapping[network.name];
+  if (!result) {
+    throw new Error(
+      `Unsupported network: ${network.name}. ` + `Expected one of: bitcoin, bitcoin_testnet, bitcoin_regtest`
+    );
+  }
+
+  return result;
+}
+
+/**
+ * Type guard to check if a network string is valid for DDK
+ * @param value - String to check
+ * @returns True if the string is a valid DDK network identifier
+ */
+export function isDdkNetworkString(value: string): value is DdkNetworkString {
+  return ["bitcoin", "testnet", "regtest"].includes(value);
+}
+
+/**
+ * Convert DDK network string to BitcoinNetwork object
+ * @param ddkNetwork - DDK network string
+ * @returns Corresponding BitcoinNetwork object
+ * @throws Error if DDK network string is not supported
+ */
+export function ddkStringToBitcoinNetwork(ddkNetwork: DdkNetworkString): BitcoinNetwork {
+  const mapping: Record<DdkNetworkString, BitcoinNetwork> = {
+    bitcoin: BitcoinNetworks.bitcoin,
+    testnet: BitcoinNetworks.bitcoin_testnet,
+    regtest: BitcoinNetworks.bitcoin_regtest,
+  };
+
+  const result = mapping[ddkNetwork];
+  if (!result) {
+    throw new Error(`Unsupported DDK network: ${ddkNetwork}`);
+  }
+
+  return result;
+}
